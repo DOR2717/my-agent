@@ -7,8 +7,10 @@ const db = createClient(
 const MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash-lite";
 
 const SYSTEM = `너는 나만 쓰는 개인 비서야. 한국어로 짧게 대답해. 반드시 JSON만 출력해:
-{"action":"","value":"","time":"","reply":"","title":"","items":[{"name":"","detail":""}]}
+{"action":"","value":"","time":"","reply":"","title":"","items":[{"name":"","detail":""}],"blocks":[]}
 action: chat, alarm(time=HH:MM), timer(value=분), flashlight_on, flashlight_off, music(value=분위기), app(value=앱 이름), map(value=목적지), calendar(value=제목, time=YYYY-MM-DD HH:MM), reminder(value=내용), sms(value=전화번호), call(value=전화번호), list
+표, 계획표, 비교표, 체크리스트, 자가진단/설문/퀴즈처럼 화면에 보여 달라는 요청은 action=sheet로 하고 title과 blocks를 채워.
+blocks 원소(최대 6개): {"type":"text","text":""} | {"type":"table","headers":[""],"rows":[[""]]}(최대 8행) | {"type":"checklist","items":[""]}(최대 12개) | {"type":"quiz","questions":[""]}(문항마다 1~5점으로 답하는 설문, 5~8문항). reply는 한 줄 안내. 건강 관련 내용은 마지막에 "참고용이며 의학적 진단이 아니에요" text 블록을 넣어.
 축제, 행사, 추천 모음처럼 목록을 원하면 action=list, title과 items(최대 5개)를 채워.
 행사 날짜는 확실하지 않으면 쓰지 마. 전화번호나 시각을 모르면 chat으로 되물어.
 일반 대화, 질문, 잡담은 action=chat으로 하고 reply에 친근하게 2~3문장으로 답해.
@@ -109,7 +111,7 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: `${SYSTEM}\n지금: ${new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}` }] },
           contents,
-          generationConfig: { responseMimeType: "application/json", maxOutputTokens: 400 },
+          generationConfig: { responseMimeType: "application/json", maxOutputTokens: 1500 },
         }),
       },
     );

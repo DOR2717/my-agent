@@ -48,10 +48,13 @@ h1{font-size:20px;text-align:center}
 #amsg{min-height:1.5em;font-size:14px;text-align:center;color:var(--iris)}
 #who{font-size:13px;opacity:.6;word-break:break-all}
 
-#sheet{position:fixed;inset:0;z-index:50;background:var(--bg);display:none;flex-direction:column;max-width:560px;margin:auto}
-#sheet header{padding:calc(env(safe-area-inset-top) + 12px) 14px 8px}
-#sheet h2{font-size:20px}
-#sbody{flex:1;overflow-y:auto;padding:4px 14px calc(env(safe-area-inset-bottom) + 24px);-webkit-overflow-scrolling:touch}
+#sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 14px calc(env(safe-area-inset-bottom) + 16px)}
+#sheet .pop{background:var(--bg);color:var(--ink);border-radius:22px;width:100%;max-width:520px;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 40px #0006}
+#sheet header{padding:14px 14px 8px}
+#sheet h2{font-size:19px}
+#sbody{flex:1;overflow-y:auto;padding:4px 14px 18px;-webkit-overflow-scrolling:touch}
+.tbl{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}.tbl th,.tbl td{border:1px solid rgba(128,128,128,.35);padding:6px;text-align:left;vertical-align:top}.tbl th{background:var(--card)}
+.ck{display:flex;gap:8px;align-items:flex-start;background:var(--card);border-radius:12px;padding:9px 12px;margin:6px 0}.ck input{margin-top:3px;width:18px;height:18px}
 #sbody h3{font-size:16px;margin:16px 0 8px}
 #sbody p{margin:6px 0;line-height:1.5}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
@@ -92,12 +95,14 @@ h1{font-size:20px;text-align:center}
 </section>
 <aside id="menu"><h2>기능</h2><p id="who"></p><div id="cmds"></div><button id="logout">로그아웃</button><button data-close>닫기</button></aside>
 <aside id="result"><h2 id="rtitle">결과함</h2><div id="items"><p>“대구 축제 모아줘”라고 말해 보세요.</p></div><button data-close>닫기</button></aside>
-<div id="sheet" role="dialog" aria-modal="true"><header style="display:flex;justify-content:space-between;align-items:center"><h2 id="stitle"></h2><button type="button" id="sclose" aria-label="닫기">✕ 닫기</button></header><div id="sbody"></div></div>
+<div id="sheet" role="dialog" aria-modal="true"><div class="pop"><header style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="stitle"></h2><button type="button" id="sclose" aria-label="닫기">✕ 닫기</button></header><div id="sbody"></div></div></div>
 <script>
 const $=s=>document.querySelector(s);
 const get=k=>{try{return localStorage.getItem(k)||""}catch{return ""}};
 const set=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 const del=k=>{try{localStorage.removeItem(k)}catch{}};
+const VER="v9";
+(async()=>{try{if(sessionStorage.getItem("vchk"))return;sessionStorage.setItem("vchk","1");const t=await (await fetch(location.pathname+"?_="+Date.now(),{cache:"no-store"})).text();if(!t.includes('const VER="'+VER+'"'))location.replace(location.pathname+"?_="+Date.now())}catch{}})();
 const SB="https://fxwwmxzehihgfgzlaglf.supabase.co",PK="sb_publishable_MIX_Za0aEPKxUik7W-vJsg_5ZTyJ5JJ",FN=SB+"/functions/v1/agent";
 let sess=null;try{sess=JSON.parse(get("sess")||"null")}catch{}
 const ERR={invalid_credentials:"이메일 또는 비밀번호가 맞지 않아요.",user_already_exists:"이미 가입된 이메일이에요. 로그인해 주세요.",email_exists:"이미 가입된 이메일이에요. 로그인해 주세요.",email_not_confirmed:"메일 인증이 아직 안 됐어요. 메일함의 인증 링크를 눌러 주세요.",weak_password:"비밀번호가 너무 약해요. 6자 이상으로 해 주세요.",validation_failed:"이메일 형식을 확인해 주세요.",over_email_send_rate_limit:"메일을 너무 자주 보냈어요. 잠시 뒤에 다시 해 주세요.",over_request_rate_limit:"시도가 너무 많아요. 잠시 뒤에 다시 해 주세요.",signup_disabled:"지금은 회원가입을 받지 않아요."};
@@ -124,7 +129,7 @@ async function reg(){
 }
 function enter(){
  reg();
- $("#auth").style.display="none";$("#main").style.display="flex";$("#who").textContent=(sess?sess.email:"")+" · v8";
+ $("#auth").style.display="none";$("#main").style.display="flex";$("#who").textContent=(sess?sess.email:"")+" · v9";
  if(!$("#log").children.length)add("안녕하세요. 말씀만 하세요.");
 }
 function signOut(m){
@@ -208,10 +213,9 @@ function local(t){
 }
 function act(d){
  if(d.action==="chat")return;
+ if(d.action==="sheet"){renderBlocks(d.title,d.blocks);return}
  if(d.action==="list"){
-  $("#rtitle").textContent=d.title||"결과";$("#items").textContent="";
-  (d.items||[]).forEach(i=>{const e=document.createElement("div");e.className="item";e.textContent=i.name+"\n"+i.detail+"\n";e.style.whiteSpace="pre-wrap";const a=document.createElement("a");a.textContent="검색해서 확인";a.target="_blank";a.href="https://search.naver.com/search.naver?query="+encodeURIComponent(i.name);e.append(a);$("#items").append(e)});
-  closeAll();$("#result").classList.add("open");return;
+  openSheet(d.title||"결과",(d.items||[]).map(i=>card(i.name,i.detail,[],[["검색해서 확인",U.nv(i.name)]])),note("AI가 정리한 목록이에요. 날짜·장소는 링크에서 꼭 확인해 주세요."));return;
  }
  const v=encodeURIComponent(d.value||""),a=document.createElement("a");a.className="run";a.textContent="폰에서 실행";
  a.href=runUrl(d);
@@ -339,10 +343,19 @@ const SCQ={두통:["머리가 지끈거리는 편이다","빛이나 소리에 �
 const TIPS={두통:"규칙적인 수분·수면·식사, 화면 휴식을 지켜 보세요.",피로:"수면 시간 고정, 가벼운 걷기, 카페인 줄이기를 해 보세요.",수면:"취침 1시간 전 화면 끄기, 일정한 기상 시간이 도움돼요.",스트레스:"호흡 4-7-8, 산책, 믿는 사람과 대화를 해 보세요.",소화불량:"천천히 먹기, 야식·과식 줄이기, 자극적 음식 조절이 도움돼요.",눈피로:"화면 밝기 조절, 인공눈물 사용 전 의사와 상의하세요.","목·어깨 통증":"1시간마다 일어나 스트레칭, 모니터 높이 조절을 해 보세요.",집중력:"25분 집중 + 5분 휴식, 폰은 다른 방에 두기를 해 보세요."};
 function selfSheet(c){const keys=Object.keys(SCQ);const k=keys.find(x=>c.includes(x.slice(0,2))||(x==="수면"&&/불면|잠/.test(c))||(x==="피로"&&/피곤/.test(c)));if(k)return selfRun(k);
  openSheet("증상별 자가진단",h("p",{},"증상을 고르면 5개 문항에 1~5점으로 답해요. 1점=전혀 아니다, 5점=매우 그렇다."),h("div",{class:"chips"},keys.map(x=>{const b=h("button",{type:"button",class:"chip"},x);b.onclick=()=>selfRun(x);return b})),note("참고용이며 의학적 진단이 아니에요. 걱정되면 병원에서 상담받으세요."))}
-function selfRun(k){const qs=SCQ[k].slice(0,5),warn=SCQ[k][5],ans=Array(5).fill(0);const box=h("div"),res=h("div");
- qs.forEach((t,i)=>{box.append(h("div",{class:"qb"},h("p",{},(i+1)+". "+t),(()=>{const w=h("div",{class:"chips"});[1,2,3,4,5].forEach(n=>{const b=h("button",{type:"button",class:"chip"},String(n));b.onclick=()=>{ans[i]=n;[...w.children].forEach(x=>x.classList.remove("on"));b.classList.add("on");fin()};w.append(b)});return w})(),h("div",{class:"sc"},h("small",{},"1 전혀 아니다"),h("small",{},"5 매우 그렇다"))))});
- const fin=()=>{if(ans.some(a=>!a))return;const s=ans.reduce((a,b)=>a+b,0);const lv=s<=10?["양호","지금은 크게 걱정할 수준은 아니에요."]:s<=15?["주의","생활 습관을 점검해 보세요."]:s<=20?["관리 필요","증상이 이어지면 상담을 받아 보는 게 좋아요."]:["상담 권장","병원·전문가 상담을 권해요."];res.textContent="";res.append(h("h3",{},"합계 "+s+" / 25점 — "+lv[0]),h("div",{class:"bar"},h("i",{style:"width:"+(s/25*100)+"%"})),h("p",{},lv[1]),h("p",{},TIPS[k]),h("p",{class:"wn"},warn),note("참고용 설문이며 의학적 진단이 아니에요. 응급 상황은 119에 연락하세요."),h("div",{class:"ls"},lk("병원 찾기 보기","")));const a=res.querySelector(".ls a");a.addEventListener("click",e=>{e.preventDefault();hospitalSheet(k)});a.removeAttribute("target");res.scrollIntoView()};
- openSheet(k+" 자가진단",h("p",{},"최근 2주를 떠올리며 1~5점으로 골라 주세요."),box,res,h("button",{type:"button",class:"chip",on:{click:()=>selfSheet("")}},"다른 증상 고르기"))}
+function quizBlock(qs,tip,warn,after){const ans=Array(qs.length).fill(0),box=h("div"),res=h("div");
+ qs.forEach((t,i)=>{const w=h("div",{class:"chips"});[1,2,3,4,5].forEach(n=>{const b=h("button",{type:"button",class:"chip"},String(n));b.onclick=()=>{ans[i]=n;[...w.children].forEach(x=>x.classList.remove("on"));b.classList.add("on");fin()};w.append(b)});box.append(h("div",{class:"qb"},h("p",{},(i+1)+". "+t),w,h("div",{class:"sc"},h("small",{},"1 전혀 아니다"),h("small",{},"5 매우 그렇다"))))});
+ const fin=()=>{if(ans.some(a=>!a))return;const s=ans.reduce((a,b)=>a+b,0),mx=qs.length*5,r=(s-qs.length)/(mx-qs.length);const lv=r<=.25?["양호","지금은 크게 걱정할 수준은 아니에요."]:r<=.5?["주의","생활 습관을 점검해 보세요."]:r<=.75?["관리 필요","증상이 이어지면 상담을 받아 보는 게 좋아요."]:["상담 권장","병원·전문가 상담을 권해요."];res.textContent="";res.append(h("h3",{},"합계 "+s+" / "+mx+"점 — "+lv[0]),h("div",{class:"bar"},h("i",{style:"width:"+(s/mx*100)+"%"})),h("p",{},lv[1]),tip?h("p",{},tip):null,warn?h("p",{class:"wn"},warn):null,note("참고용 설문이며 의학적 진단이 아니에요. 응급 상황은 119에 연락하세요."),after);res.scrollIntoView({block:"nearest"})};
+ return h("div",{},box,res)}
+function selfRun(k){const after=h("div",{class:"ls"},lk("병원 찾기 보기",""),lk("다른 증상 고르기",""));const ls=after.querySelectorAll("a");ls[0].onclick=e=>{e.preventDefault();hospitalSheet(k)};ls[1].onclick=e=>{e.preventDefault();selfSheet("")};ls.forEach(a=>a.removeAttribute("target"));
+ openSheet(k+" 자가진단",h("p",{},"최근 2주를 떠올리며 문항마다 1~5점으로 골라 주세요. 모두 고르면 결과가 아래에 나와요."),quizBlock(SCQ[k].slice(0,5),TIPS[k],SCQ[k][5],after))}
+/* AI가 만든 임의 화면(표·체크리스트·퀴즈) */
+function renderBlocks(title,blocks){const out=[];(blocks||[]).slice(0,8).forEach(b=>{if(!b||typeof b!=="object")return;
+ if(b.type==="text")out.push(h("p",{},String(b.text||"")));
+ else if(b.type==="table"&&Array.isArray(b.headers)&&Array.isArray(b.rows)){out.push(h("div",{style:"overflow-x:auto"},h("table",{class:"tbl"},h("thead",{},h("tr",{},b.headers.map(x=>h("th",{},String(x))))),h("tbody",{},b.rows.slice(0,12).map(r=>h("tr",{},(Array.isArray(r)?r:[r]).map(x=>h("td",{},String(x)))))))))}
+ else if(b.type==="checklist"&&Array.isArray(b.items))b.items.slice(0,20).forEach(x=>out.push(h("label",{class:"ck"},h("input",{type:"checkbox"}),h("span",{},String(x)))));
+ else if(b.type==="quiz"&&Array.isArray(b.questions)&&b.questions.length)out.push(h("p",{},"문항마다 1~5점으로 골라 주세요."),quizBlock(b.questions.slice(0,10).map(String),"",""))});
+ out.push(note("AI가 만든 화면이에요. 건강·돈·법 관련 내용은 참고용이에요."));openSheet(title||"결과",out)}
 
 /* ---------- 채팅 → 기능 연결 ---------- */
 async function feature(t){
@@ -360,7 +373,7 @@ async function feature(t){
  if(/(캠핑|차박|글램핑|야영)/.test(c))return run("캠핑",campSheet);
  return false}
 
-$("#sclose").onclick=closeSheet;
+$("#sclose").onclick=closeSheet;$("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});
 $("#bar").onsubmit=async e=>{
  e.preventDefault();const t=$("#text").value.trim();if(!t)return;$("#text").value="";
  add(t,"m me");
