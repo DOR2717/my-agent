@@ -166,7 +166,7 @@ function local(t){
   if(/(꺼|끄|끌|오프|off)/i.test(c))return r("flashlight_off");
   if(/(켜|켤|켜줘|키|틀|온|on)/i.test(c))return r("flashlight_on");
  }
- const AP=["카메라","메모","지도","사파리"];
+ const AP=["카메라","메모","지도","코레일"];
  const ap=AP.find(k=>c.includes(k));
  if(ap&&/(열어|열러|열래|열기|켜|켤|실행|들어가|띄워)/.test(c)&&!/(알람|타이머|일정|알림|길찾기|손전등)/.test(c))return{action:"app",value:ap,time:"",reply:ap+" 앱을 열게요. 아래 버튼을 눌러 주세요."};
  const m=c.match(/(\d+)분/);
