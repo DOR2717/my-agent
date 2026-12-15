@@ -10,7 +10,37 @@ const SYSTEM = `너는 나만 쓰는 개인 비서야. 한국어로 짧게 대�
 {"action":"","value":"","time":"","reply":"","title":"","items":[{"name":"","detail":""}]}
 action: chat, alarm(time=HH:MM), timer(value=분), flashlight_on, flashlight_off, music(value=분위기), app(value=앱 이름), map(value=목적지), calendar(value=제목, time=YYYY-MM-DD HH:MM), reminder(value=내용), sms(value=전화번호), call(value=전화번호), list
 축제, 행사, 추천 모음처럼 목록을 원하면 action=list, title과 items(최대 5개)를 채워.
-행사 날짜는 확실하지 않으면 쓰지 마. 전화번호나 시각을 모르면 chat으로 되물어.`;
+행사 날짜는 확실하지 않으면 쓰지 마. 전화번호나 시각을 모르면 chat으로 되물어.
+일반 대화, 질문, 잡담은 action=chat으로 하고 reply에 친근하게 2~3문장으로 답해.
+[실시간 날씨 데이터]가 주어지면 그 숫자만 근거로 날씨를 쉽게 알려 줘. 주어지지 않은 실시간 정보(뉴스, 주가 등)는 모른다고 솔직히 말해.`;
+
+const CITY: Record<string, [number, number]> = {
+  대구: [35.8714, 128.6014], 서울: [37.5665, 126.978], 부산: [35.1796, 129.0756], 인천: [37.4563, 126.7052],
+  광주: [35.1595, 126.8526], 대전: [36.3504, 127.3845], 울산: [35.5384, 129.3114], 제주: [33.4996, 126.5312],
+  수원: [37.2636, 127.0286], 포항: [36.019, 129.3435], 경주: [35.8562, 129.2247], 전주: [35.8242, 127.148],
+  창원: [35.2272, 128.6811], 춘천: [37.8813, 127.7298], 강릉: [37.7519, 128.8761],
+};
+const WMO = (c: number) => c === 0 ? "맑음" : c <= 3 ? "구름 조금~흐림" : c <= 48 ? "안개" : c <= 57 ? "이슬비" : c <= 67 ? "비" : c <= 77 ? "눈" : c <= 82 ? "소나기" : c <= 86 ? "눈" : "천둥번개";
+// 날씨 질문이면 실제 날씨(Open-Meteo)를 가져와 AI에게 근거로 넘김. 실패해도 대화는 계속됨
+async function weatherNote(text: string): Promise<string> {
+  if (!/(날씨|기온|온도|우산|비 ?오|비 ?와|눈 ?오|눈 ?와|추워|더워|덥|춥)/.test(text)) return "";
+  try {
+    const name = Object.keys(CITY).find((c) => text.includes(c)) ?? "대구";
+    const [lat, lon] = CITY[name];
+    const c = new AbortController();
+    setTimeout(() => c.abort(), 4000);
+    const r = await fetch(
+      `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,precipitation&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=2`,
+      { signal: c.signal },
+    );
+    if (!r.ok) return "";
+    const w = await r.json();
+    const d = w.daily, cu = w.current;
+    return `\n[실시간 날씨 데이터 - ${name}] 지금 ${cu.temperature_2m}도(체감 ${cu.apparent_temperature}도), ${WMO(cu.weather_code)}. 오늘 최저 ${d.temperature_2m_min[0]}도/최고 ${d.temperature_2m_max[0]}도, 강수확률 ${d.precipitation_probability_max[0]}%. 내일 최저 ${d.temperature_2m_min[1]}도/최고 ${d.temperature_2m_max[1]}도, 강수확률 ${d.precipitation_probability_max[1]}%. (출처: Open-Meteo)`;
+  } catch {
+    return "";
+  }
+}
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -37,7 +67,7 @@ Deno.serve(async (req) => {
     const contents = (history ?? []).reverse().map((m) => ({
       role: m.role, parts: [{ text: m.content }],
     }));
-    contents.push({ role: "user", parts: [{ text }] });
+    contents.push({ role: "user", parts: [{ text: text + (await weatherNote(text)) }] });
 
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
