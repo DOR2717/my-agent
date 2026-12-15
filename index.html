@@ -204,7 +204,7 @@ $("#bar").onsubmit=async e=>{
   let d,relog=false;
   try{
    const tk=await token();
-   const c=new AbortController();setTimeout(()=>c.abort(),8000);
+   const c=new AbortController();setTimeout(()=>c.abort(),15000);
    const res=await fetch(FN,{method:"POST",signal:c.signal,headers:{"Content-Type":"application/json",Authorization:"Bearer "+tk},body:JSON.stringify({text:t})});
    if(res.status===401)throw{auth:1};
    if(!res.ok)throw 0;d=await res.json();
