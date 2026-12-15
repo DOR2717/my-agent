@@ -155,7 +155,7 @@ function runUrl(d){
   case"calendar":return SC("일정추가",(v||"")+"|"+(d.time||""));
   case"reminder":return SC("알림추가",v);
   case"music":return"https://music.youtube.com/search?q="+encodeURIComponent(String(v).trim()||"신나는 음악");
-  case"app":return SC("앱열기",v);
+  case"app":return SC("앱열기",String(v).replace(/\s+/g,"").replace(/(앱|어플|어플리케이션)$/,""));
  }
  return SC("비서실행",JSON.stringify(d));
 }
@@ -166,6 +166,9 @@ function local(t){
   if(/(꺼|끄|끌|오프|off)/i.test(c))return r("flashlight_off");
   if(/(켜|켤|켜줘|키|틀|온|on)/i.test(c))return r("flashlight_on");
  }
+ const AP=["카메라","메모","지도","사파리"];
+ const ap=AP.find(k=>c.includes(k));
+ if(ap&&/(열어|열러|열래|열기|켜|켤|실행|들어가|띄워)/.test(c)&&!/(알람|타이머|일정|알림|길찾기|손전등)/.test(c))return{action:"app",value:ap,time:"",reply:ap+" 앱을 열게요. 아래 버튼을 눌러 주세요."};
  const m=c.match(/(\d+)분/);
  if(/타이머/.test(c)&&m)return r("timer",m[1]);
  const hm=c.match(/(\d{1,2})시(?:(\d{1,2})분|(반))?/);
