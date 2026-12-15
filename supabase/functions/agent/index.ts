@@ -21,6 +21,25 @@ const CITY: Record<string, [number, number]> = {
   창원: [35.2272, 128.6811], 춘천: [37.8813, 127.7298], 강릉: [37.7519, 128.8761],
 };
 const WMO = (c: number) => c === 0 ? "맑음" : c <= 3 ? "구름 조금~흐림" : c <= 48 ? "안개" : c <= 57 ? "이슬비" : c <= 67 ? "비" : c <= 77 ? "눈" : c <= 82 ? "소나기" : c <= 86 ? "눈" : "천둥번개";
+// 인기곡 차트(Apple Music 공개 피드): 브라우저에서 직접 못 불러서 서버가 대신 가져옴 (AI 미사용, 5분 캐시)
+let chartCache: { t: number; data: unknown } | null = null;
+async function feed(cc: string) {
+  try {
+    const r = await fetch(`https://rss.marketingtools.apple.com/api/v2/${cc}/music/most-played/20/songs.json`, { signal: AbortSignal.timeout(6000) });
+    if (!r.ok) return [];
+    const j = await r.json();
+    return (j.feed?.results ?? []).map((x: { name: string; artistName: string }) => ({ name: x.name, artist: x.artistName }));
+  } catch {
+    return [];
+  }
+}
+async function charts() {
+  if (chartCache && Date.now() - chartCache.t < 300000) return chartCache.data;
+  const [kr, us] = await Promise.all([feed("kr"), feed("us")]);
+  const data = { kr, us };
+  if (kr.length || us.length) chartCache = { t: Date.now(), data };
+  return data;
+}
 // 날씨 질문이면 실제 날씨(Open-Meteo)를 가져와 AI에게 근거로 넘김. 실패해도 대화는 계속됨
 async function weatherNote(text: string): Promise<string> {
   if (!/(날씨|기온|온도|우산|비 ?오|비 ?와|눈 ?오|눈 ?와|추워|더워|덥|춥)/.test(text)) return "";
@@ -57,6 +76,7 @@ Deno.serve(async (req) => {
   if (!user) return new Response("unauthorized", { status: 401, headers: CORS });
   try {
     const body = await req.json();
+    if (body?.chart) return json(await charts());
     const text = String(body?.text ?? "").slice(0, 500);
     if (!text.trim()) return json({ action: "chat", reply: "말씀을 입력해 주세요." });
 
