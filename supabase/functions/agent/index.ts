@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
     }));
     contents.push({ role: "user", parts: [{ text: text + (await weatherNote(text)) }] });
 
-    const res = await fetch(
+    const callGemini = () => fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
       {
         method: "POST",
@@ -93,6 +93,11 @@ Deno.serve(async (req) => {
         }),
       },
     );
+    let res = await callGemini();
+    for (let i = 0; i < 2 && (res.status === 429 || res.status >= 500); i++) {
+      await new Promise((r) => setTimeout(r, 1200 * (i + 1)));
+      res = await callGemini();
+    }
     if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
 
     const out = await res.json();
@@ -105,6 +110,6 @@ Deno.serve(async (req) => {
     return json(result);
   } catch (e) {
     console.error(e);
-    return json({ action: "chat", reply: "오류가 났어요. 로그를 확인해 주세요." });
+    return json({ action: "chat", reply: "오류가 났어요. 로그를 확인해 주세요.", err: String(e).slice(0, 200) });
   }
 });
