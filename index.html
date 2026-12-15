@@ -141,6 +141,37 @@ function demo(t){
  if(/알림/.test(t))return r("reminder",t);
  return{action:"chat",reply:"데모 모드에서는 기능 명령만 알아들어요."};
 }
+const SC=(n,t)=>"shortcuts://run-shortcut?name="+encodeURIComponent(n)+(t?"&input=text&text="+encodeURIComponent(t):"");
+function runUrl(d){
+ const v=d.value||"";
+ switch(d.action){
+  case"map":return"https://maps.apple.com/?daddr="+encodeURIComponent(v);
+  case"call":return"tel:"+v;
+  case"sms":return"sms:"+v;
+  case"flashlight_on":return SC("손전등켜기");
+  case"flashlight_off":return SC("손전등끄기");
+  case"alarm":return SC("알람맞추기",d.time);
+  case"timer":return SC("타이머시작",String(v));
+  case"calendar":return SC("일정추가",(v||"")+"|"+(d.time||""));
+  case"reminder":return SC("알림추가",v);
+  case"music":return"https://music.youtube.com/search?q="+encodeURIComponent(String(v).trim()||"신나는 음악");
+  case"app":return SC("앱열기",v);
+ }
+ return SC("비서실행",JSON.stringify(d));
+}
+function local(t){
+ const c=t.replace(/\s+/g,"");
+ const r=(action,value="",time="")=>({action,value,time,reply:({flashlight_on:"손전등을 켤게요.",flashlight_off:"손전등을 끌게요.",alarm:time+" 알람을 맞출게요.",timer:value+"분 타이머를 시작할게요."})[action]+" 아래 버튼을 눌러 주세요."});
+ if(/(손전등|플래시|후레시|랜턴|라이트|^불)/.test(c)){
+  if(/(꺼|끄|끌|오프|off)/i.test(c))return r("flashlight_off");
+  if(/(켜|켤|켜줘|키|틀|온|on)/i.test(c))return r("flashlight_on");
+ }
+ const m=c.match(/(\d+)분/);
+ if(/타이머/.test(c)&&m)return r("timer",m[1]);
+ const hm=c.match(/(\d{1,2})시(?:(\d{1,2})분|(반))?/);
+ if(/(알람|알림음|깨워)/.test(c)&&!/(알림추가|미리알림)/.test(c)&&hm){let h=+hm[1];if(/(오후|저녁|밤)/.test(c)&&h<12)h+=12;const mi=hm[3]?30:+(hm[2]||0);return r("alarm","",String(h).padStart(2,"0")+":"+String(mi).padStart(2,"0"))}
+ return null;
+}
 function act(d){
  if(d.action==="chat")return;
  if(d.action==="list"){
@@ -149,8 +180,9 @@ function act(d){
   closeAll();$("#result").classList.add("open");return;
  }
  const v=encodeURIComponent(d.value||""),a=document.createElement("a");a.className="run";a.textContent="폰에서 실행";
- a.href=d.action==="map"?"https://maps.apple.com/?daddr="+v:d.action==="call"?"tel:"+d.value:d.action==="sms"?"sms:"+d.value:"shortcuts://run-shortcut?name="+encodeURIComponent("비서실행")+"&input=text&text="+encodeURIComponent(JSON.stringify(d));
+ a.href=runUrl(d);
  $("#log").append(a);a.scrollIntoView();
+ if(d.action!=="call"&&d.action!=="sms")setTimeout(()=>{location.href=a.href},300);
 }
 $("#bar").onsubmit=async e=>{
  e.preventDefault();const t=$("#text").value.trim();if(!t)return;$("#text").value="";
@@ -162,6 +194,7 @@ $("#bar").onsubmit=async e=>{
   const a=document.createElement("a");a.className="run";a.textContent=app+" 열기";a.href=APPS[app];$("#log").append(a);a.scrollIntoView();
   location.href=APPS[app];return;
  }
+ const ld=local(t);if(ld){add(ld.reply);act(ld);return}
  const w=add("생각 중…");$("#buddy").classList.add("think");
  const since=Date.now();
  try{
