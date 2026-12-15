@@ -60,6 +60,15 @@ Deno.serve(async (req) => {
     const text = String(body?.text ?? "").slice(0, 500);
     if (!text.trim()) return json({ action: "chat", reply: "말씀을 입력해 주세요." });
 
+    // 비용 보호: 사용자당 하루 대화 횟수 제한 (무료 한도 보호)
+    const DAILY = Number(Deno.env.get("DAILY_LIMIT") ?? "40");
+    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const { count } = await db.from("messages").select("id", { count: "exact", head: true })
+      .eq("user_id", user.id).eq("role", "user").gte("created_at", since);
+    if ((count ?? 0) >= DAILY) {
+      return json({ action: "chat", reply: `오늘 대화 한도(${DAILY}회)를 다 썼어요. 내일 다시 이야기해요. (손전등 같은 기능 명령은 계속 쓸 수 있어요)` });
+    }
+
     const { data: history } = await db.from("messages")
       .select("role, content").eq("user_id", user.id)
       .order("id", { ascending: false }).limit(6);
@@ -80,7 +89,7 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: `${SYSTEM}\n지금: ${new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}` }] },
           contents,
-          generationConfig: { responseMimeType: "application/json" },
+          generationConfig: { responseMimeType: "application/json", maxOutputTokens: 400 },
         }),
       },
     );
