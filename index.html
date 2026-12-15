@@ -93,7 +93,7 @@ async function reg(){
 }
 function enter(){
  reg();
- $("#auth").style.display="none";$("#main").style.display="flex";$("#who").textContent=sess?sess.email:"";
+ $("#auth").style.display="none";$("#main").style.display="flex";$("#who").textContent=(sess?sess.email:"")+" · v7";
  if(!$("#log").children.length)add("안녕하세요. 말씀만 하세요.");
 }
 function signOut(m){
@@ -139,7 +139,7 @@ function demo(t){
  if(/앱/.test(t))return r("app",t.split(" ")[0]);
  if(/일정/.test(t))return r("calendar",t);
  if(/알림/.test(t))return r("reminder",t);
- return{action:"chat",reply:"데모 모드에서는 기능 명령만 알아들어요."};
+ return{action:"chat",reply:"지금 AI 연결이 잠깐 불안정해요. 한 번만 다시 보내 주세요. (손전등, 알람, 타이머, 카메라 같은 기능 명령은 그대로 돼요)"};
 }
 const SC=(n,t)=>"shortcuts://run-shortcut?name="+encodeURIComponent(n)+(t?"&input=text&text="+encodeURIComponent(t):"");
 function runUrl(d){
@@ -203,12 +203,14 @@ $("#bar").onsubmit=async e=>{
  try{
   let d,relog=false;
   try{
+   for(let n=0;n<2;n++){try{
    const tk=await token();
    const c=new AbortController();setTimeout(()=>c.abort(),15000);
    const res=await fetch(FN,{method:"POST",signal:c.signal,headers:{"Content-Type":"application/json",Authorization:"Bearer "+tk},body:JSON.stringify({text:t})});
    if(res.status===401)throw{auth:1};
    if(!res.ok)throw 0;d=await res.json();
    if(!d.reply||d.reply.startsWith("오류"))throw 0;
+   break}catch(e2){if(n===1||(e2&&e2.auth))throw e2}}
   }catch(e){if(e&&e.auth)relog=true;else d=demo(t)}
   if(relog){$("#buddy").classList.remove("think");signOut("로그인이 만료됐어요. 다시 로그인해 주세요.");return}
   await new Promise(r=>setTimeout(r,Math.max(0,700-(Date.now()-since))));
