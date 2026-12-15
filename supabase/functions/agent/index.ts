@@ -30,7 +30,7 @@ async function feed(cc: string) {
     const r = await fetch(`https://rss.marketingtools.apple.com/api/v2/${cc}/music/most-played/20/songs.json`, { signal: AbortSignal.timeout(6000) });
     if (!r.ok) return [];
     const j = await r.json();
-    return (j.feed?.results ?? []).map((x: { name: string; artistName: string }) => ({ name: x.name, artist: x.artistName }));
+    return (j.feed?.results ?? []).map((x: { name: string; artistName: string; artworkUrl100?: string }) => ({ name: x.name, artist: x.artistName, img: x.artworkUrl100 ?? "" }));
   } catch {
     return [];
   }
