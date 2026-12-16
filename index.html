@@ -126,7 +126,7 @@ const $=s=>document.querySelector(s);
 const get=k=>{try{return localStorage.getItem(k)||""}catch{return ""}};
 const set=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 const del=k=>{try{localStorage.removeItem(k)}catch{}};
-const VER="v15";
+const VER="v16";
 (async()=>{try{if(sessionStorage.getItem("vchk"))return;sessionStorage.setItem("vchk","1");const t=await (await fetch(location.pathname+"?_="+Date.now(),{cache:"no-store"})).text();if(!t.includes('const VER="'+VER+'"'))location.replace(location.pathname+"?_="+Date.now())}catch{}})();
 const SB="https://fxwwmxzehihgfgzlaglf.supabase.co",PK="sb_publishable_MIX_Za0aEPKxUik7W-vJsg_5ZTyJ5JJ",FN=SB+"/functions/v1/agent";
 let sess=null;try{sess=JSON.parse(get("sess")||"null")}catch{}
@@ -457,7 +457,7 @@ function consultSheet(first){
  bub("안녕하세요, 타이밀리 스토어 상담원이에요. 무엇을 도와드릴까요?");if(first&&first.length>4)ask(first)}
 
 /* ===== 자격·학력 (이름만 공개, 증빙 서류는 비공개) ===== */
-const CRED=[["🎓","학력","수성대학교 치료재활학과 학사"],["📜","자격","보건복지부 인증 치료재활학과 자격증"]];
+const CRED=[["🎓","학력","수성대학교 치료재활학과 학사"],["📜","자격","운동발달재활사 (보건복지부 국가자격 인증)"]];
 function credSheet(){say("자격·학력: "+CRED.map(c=>c[2]).join(" / ")+". 증빙 서류는 현재 비공개이며 추후 공개 예정이에요.");
  openSheet("자격 · 학력",CRED.map(c=>card(c[0]+" "+c[2],c[1],["증빙 서류 비공개"])),note("증빙 서류(자격증·졸업증명서)는 개인정보 보호를 위해 비공개 상태예요. 추후 공개할 예정이에요."))}
 $("#bar").onsubmit=async e=>{
