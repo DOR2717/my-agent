@@ -80,6 +80,35 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json();
     if (body?.chart) return json(await charts());
+    if (body?.consult) {
+      // 문의 상담: DB(상품·FAQ)만 근거로 답변, 하루 한도에 포함
+      const question = String(body.consult).slice(0, 400);
+      const DAILY = Number(Deno.env.get("DAILY_LIMIT") ?? "40");
+      const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const { count } = await db.from("messages").select("id", { count: "exact", head: true })
+        .eq("user_id", user.id).eq("role", "user").gte("created_at", since);
+      if ((count ?? 0) >= DAILY) return json({ reply: "오늘 상담 한도를 다 썼어요. 내일 다시 문의해 주세요." });
+      const [{ data: prods }, { data: faq }] = await Promise.all([
+        db.from("store_products").select("name,category,price,stock,descr").eq("active", true),
+        db.from("store_faq").select("topic,question,answer"),
+      ]);
+      const ctx = `[상품]\n${(prods ?? []).map((p) => `- ${p.name} (${p.category}) ${p.price}원, 재고 ${p.stock}개, ${p.descr}`).join("\n")}\n[자주 묻는 질문]\n${(faq ?? []).map((f) => `- ${f.question} → ${f.answer}`).join("\n")}`;
+      const sys = `너는 가상 쇼핑몰 '타이밀리 스토어'의 친절한 고객 상담원이야. 아래 자료에 있는 내용만 근거로 한국어로 3문장 이내로 답해. 자료에 없거나 개인 주문 조회·결제 정보가 필요하면 지어내지 말고 "담당자가 확인 후 연락드릴게요(평일 10~18시)"라고 안내해. 가격·재고는 자료 숫자 그대로.\n${ctx}`;
+      const call = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": Deno.env.get("GEMINI_API_KEY")! },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: question }] }], generationConfig: { maxOutputTokens: 600 } }),
+      });
+      let r = await call();
+      for (let i = 0; i < 2 && (r.status === 429 || r.status >= 500); i++) { await new Promise((x) => setTimeout(x, 1200 * (i + 1))); r = await call(); }
+      if (!r.ok) throw new Error(`${r.status}`);
+      const o = await r.json();
+      const answer = String(o.candidates?.[0]?.content?.parts?.[0]?.text ?? "").trim() || "담당자가 확인 후 연락드릴게요(평일 10~18시).";
+      const handoff = /담당자가 확인/.test(answer);
+      await db.from("inquiries").insert({ user_id: user.id, question, answer, status: handoff ? "담당자확인필요" : "자동답변" });
+      await db.from("messages").insert([{ user_id: user.id, role: "user", content: "[문의] " + question }, { user_id: user.id, role: "model", content: answer }]);
+      return json({ reply: answer, handoff });
+    }
     const text = String(body?.text ?? "").slice(0, 500);
     if (!text.trim()) return json({ action: "chat", reply: "말씀을 입력해 주세요." });
 
