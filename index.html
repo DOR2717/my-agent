@@ -126,7 +126,7 @@ const $=s=>document.querySelector(s);
 const get=k=>{try{return localStorage.getItem(k)||""}catch{return ""}};
 const set=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 const del=k=>{try{localStorage.removeItem(k)}catch{}};
-const VER="v13";
+const VER="v14";
 (async()=>{try{if(sessionStorage.getItem("vchk"))return;sessionStorage.setItem("vchk","1");const t=await (await fetch(location.pathname+"?_="+Date.now(),{cache:"no-store"})).text();if(!t.includes('const VER="'+VER+'"'))location.replace(location.pathname+"?_="+Date.now())}catch{}})();
 const SB="https://fxwwmxzehihgfgzlaglf.supabase.co",PK="sb_publishable_MIX_Za0aEPKxUik7W-vJsg_5ZTyJ5JJ",FN=SB+"/functions/v1/agent";
 let sess=null;try{sess=JSON.parse(get("sess")||"null")}catch{}
@@ -154,7 +154,7 @@ async function reg(){
 }
 function enter(){
  reg();
- $("#auth").style.display="none";$("#main").style.display="flex";$("#who").textContent=(sess?sess.email:"")+" · v13";
+ $("#auth").style.display="none";$("#main").style.display="flex";$("#who").textContent=(sess?sess.email:"")+" · v14";
  if(!$("#log").children.length)add("안녕하세요. 말씀만 하세요.");
 }
 function signOut(m){
@@ -405,6 +405,7 @@ async function feature(t){
  const run=(name,fn)=>{fn();return true};
  if(/(문의|상담|고객센터|배송.*(언제|얼마)|환불|교환|반품|AS)/.test(c)&&!/(병원|자가진단)/.test(c))return run("문의",()=>consultSheet(/^(문의|상담|문의하기|상담하기|고객센터)$/.test(c)?"":t));
  if(/(스토어|쇼핑|상품|주문|장바구니|충전기|케이블)/.test(c))return run("스토어",()=>storeSheet(c));
+ if(/(자격증|자격|학력|학위|학사|졸업|수성대|치료재활|소개)/.test(c)&&!/(병원|자가진단)/.test(c))return run("자격",credSheet);
  if(/(병원|의원|진료과|응급실)/.test(c))return run("병원 찾기",()=>hospitalSheet(c));
  if(/(자가진단|자가체크|건강체크|건강진단|증상|두통|피곤|불면|스트레스|소화불량|눈피로|집중력)/.test(c)&&!/(음악|노래|풀리는)/.test(c))return run("자가진단",()=>selfSheet(c));
  if(/(날씨|기온|몇도|비와|비오|눈와|눈오|우산)/.test(c))return run("날씨",()=>weatherSheet(c));
@@ -454,6 +455,11 @@ function consultSheet(first){
  const qs=h("div",{class:"chips"},["배송은 얼마나 걸려요?","환불하고 싶어요","무선 이어폰 재고 있나요?","운영시간이 어떻게 되나요?","결제 수단은요?"].map(x=>{const b=h("button",{type:"button",class:"chip"},x);b.onclick=()=>ask(x);return b}));
  openSheet("문의 상담",h("p",{},"AI 상담원이 스토어 상품·FAQ 데이터를 보고 24시간 답해요. 아래 질문을 눌러도 돼요."),qs,log,h("div",{style:"display:flex;gap:6px;margin-top:10px"},inp,send),note("가상 데이터 기반이에요. 주문 조회·개인정보가 필요한 건 담당자 확인으로 안내돼요. 문의는 DB에 저장돼요."));
  bub("안녕하세요, 타이밀리 스토어 상담원이에요. 무엇을 도와드릴까요?");if(first&&first.length>4)ask(first)}
+
+/* ===== 자격·학력 (이름만 공개, 증빙 서류는 비공개) ===== */
+const CRED=[["🎓","학력","수성대학교 치료재활학과 학사"],["📜","자격","보건복지부 인증 치료재활학과 자격증"]];
+function credSheet(){say("자격·학력: "+CRED.map(c=>c[2]).join(" / ")+". 증빙 서류는 현재 비공개이며 추후 공개 예정이에요.");
+ openSheet("자격 · 학력",CRED.map(c=>card(c[0]+" "+c[2],c[1],["증빙 서류 비공개"])),note("증빙 서류(자격증·졸업증명서)는 개인정보 보호를 위해 비공개 상태예요. 추후 공개할 예정이에요."))}
 $("#bar").onsubmit=async e=>{
  e.preventDefault();const t=$("#text").value.trim();if(!t)return;$("#text").value="";
  add(t,"m me");
