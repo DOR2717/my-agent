@@ -97,13 +97,13 @@ Deno.serve(async (req) => {
       const call = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": Deno.env.get("GEMINI_API_KEY")! },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: question }] }], generationConfig: { maxOutputTokens: 600 } }),
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: question }] }], generationConfig: { maxOutputTokens: 2500 } }),
       });
       let r = await call();
       for (let i = 0; i < 2 && (r.status === 429 || r.status >= 500); i++) { await new Promise((x) => setTimeout(x, 1200 * (i + 1))); r = await call(); }
       if (!r.ok) throw new Error(`${r.status}`);
       const o = await r.json();
-      const answer = String(o.candidates?.[0]?.content?.parts?.[0]?.text ?? "").trim() || "담당자가 확인 후 연락드릴게요(평일 10~18시).";
+      const answer = String((o.candidates?.[0]?.content?.parts ?? []).map((x: { text?: string }) => x.text ?? "").join("")).trim() || "담당자가 확인 후 연락드릴게요(평일 10~18시).";
       const handoff = /담당자가 확인/.test(answer);
       await db.from("inquiries").insert({ user_id: user.id, question, answer, status: handoff ? "담당자확인필요" : "자동답변" });
       await db.from("messages").insert([{ user_id: user.id, role: "user", content: "[문의] " + question }, { user_id: user.id, role: "model", content: answer }]);
